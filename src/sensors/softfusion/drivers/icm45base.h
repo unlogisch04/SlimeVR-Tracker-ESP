@@ -264,11 +264,25 @@ struct ICM45Base {
 		// can cause FIFO data corruption, from happening.
 		--fifo_packets;
 
+		constexpr size_t MaxPacketsPerTransaction
+			= RegisterInterface::MaxTransactionLength / FullFifoEntrySize;
 		auto packets_to_read = std::min(fifo_packets, MaxReadings);
-
 		size_t bytes_to_read = packets_to_read * FullFifoEntrySize;
-		m_RegisterInterface
-			.readBytes(BaseRegs::FifoData, bytes_to_read, read_buffer.data());
+		size_t bytes_read = 0;
+		const size_t max_read_size = MaxPacketsPerTransaction * FullFifoEntrySize;
+
+		while (bytes_to_read > bytes_read) {
+			const size_t read_size
+				= std::min(bytes_to_read - bytes_read, max_read_size);
+
+				m_RegisterInterface.readBytes(
+				BaseRegs::FifoData,
+				read_size,
+				read_buffer.data() + bytes_read
+			);
+
+			bytes_read += read_size;
+		}
 
 		for (auto i = 0u; i < bytes_to_read; i += FullFifoEntrySize) {
 			uint8_t header = read_buffer[i];
