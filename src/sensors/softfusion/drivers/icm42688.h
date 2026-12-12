@@ -194,9 +194,12 @@ struct ICM42688 {
 		FifoEntryAlignedDefault>::type;
 
 	static constexpr size_t FullFifoEntrySize = sizeof(FifoEntryAligned) + 1;
+	static constexpr size_t MaxPacketsPerTransaction
+		= RegisterInterface::MaxTransactionLength / FullFifoEntrySize;
+
 	// max 4 readings in highres mode 8 readings delay too high 6 seems to be the
 	// edge to work reliably. Tested on ESP8266 with 2 IMU
-	static constexpr size_t MaxReadings = DEBUG_ICM42688_HIRES ? 4 : 8;
+	static constexpr size_t MaxReadings = std::min(DEBUG_ICM42688_HIRES ? (size_t)4 : (size_t)8, MaxPacketsPerTransaction);
 
 	bool initialize() {
 		// perform initialization step
